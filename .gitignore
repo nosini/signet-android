@@ -5,3 +5,8 @@
 /.kotlin/
 *.iml
 .idea/
+# Signing keys never belong in the repository.
+*.jks
+*.keystore
+*.p12
+*.key

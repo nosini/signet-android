@@ -14,6 +14,7 @@ android {
         versionName = "0.1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    buildToolsVersion = "36.0.0"
     ndkVersion = "27.0.12077973"
     externalNativeBuild { ndkBuild { path = file("src/main/jni/Android.mk") } }
     buildFeatures {

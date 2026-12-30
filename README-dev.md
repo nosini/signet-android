@@ -52,77 +52,9 @@ The complete declarations are in `gradle/libs.versions.toml`.
 AIDL and parcel formats; see its LICENSE and NOTICE. Signet's provider is an
 independent implementation. No Keyguard source is included.
 
-## Continuous integration
+## Continuous integration and releases
 
-`.github/workflows/android.yml` runs the build, lint and JVM tests above for
-version tags and pull requests, and when started by hand from the Actions tab
-or with `gh workflow run android.yml -R nosini/signet-android`. Pushes to
-branches don't build. It uploads the debug APK as the `signet-debug`
-artifact. Every CI run signs that APK with a new debug key, so Android will
-not install a later build over it. The app must be uninstalled first, which
-deletes its data.
-
-CI restores Gradle's downloaded dependencies, wrapper distributions and
-local build-task cache. Each run saves a fresh snapshot after the build,
-lint and JVM tests succeed. Gradle reuses cacheable task outputs when their
-inputs match and rebuilds affected tasks when code or dependencies change.
-The snapshots are separated by runner OS, architecture, workflow version
-and Gradle wrapper version. The workflow version includes the pinned Java
-and Android toolchain settings. Cache misses build normally.
-
-Tags and pull requests can restore the default branch's cache, while one
-tag cannot restore another tag's cache. After committing and pushing the
-workflow changes to `main`, warm its cache before releases when needed:
-
-```sh
-gh workflow run android.yml --ref main -R nosini/signet-android
-```
-
-This manual run builds, tests and uploads APK artifacts without creating a
-GitHub release. GitHub removes caches unused for more than seven days and
-evicts older entries when storage fills; see its
-[cache access and retention rules](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
-To discard the saved snapshots, bump `android-gradle-v1` in both the key and
-restore prefix in the workflow.
-
-For a release APK with a stable signature, generate a keystore on your own
-machine, outside any source checkout, and store it in the repository's
-secrets:
-
-```sh
-keytool -genkeypair -keystore signet-release.jks -alias signet \
-  -keyalg EC -groupname secp256r1 -validity 10000 -dname CN=Signet
-tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT
-base64 -w0 signet-release.jks > "$tmp" && test -s "$tmp" &&
-  gh secret set ANDROID_KEYSTORE_BASE64 -R nosini/signet-android < "$tmp"
-gh secret set ANDROID_KEY_ALIAS -R nosini/signet-android --body signet
-gh secret set ANDROID_KEYSTORE_PASSWORD -R nosini/signet-android
-gh secret set ANDROID_KEY_PASSWORD -R nosini/signet-android
-```
-
-The last two commands prompt for a password. Enter the keystore password
-`keytool` asked for at both prompts, because a PKCS12 keystore uses the same
-password for the key.
-With these secrets the workflow also uploads `signet-release`, an APK signed
-by `apksigner`. Builds with this key can update each other. Keep a backup of
-the keystore; losing it means users have to reinstall.
-
-The workflow fails if the signed APK's certificate differs from
-`CERT_SHA256`, the fingerprint published in README.md. Update both if the
-release key ever changes.
-
-## Releases
-
-To publish a release, raise `versionCode` and set `versionName` in
-`app/build.gradle.kts`, commit, then push a tag named after the version:
-
-```sh
-git tag -s v0.2.0 -m "Signet 0.2.0"
-git push origin main v0.2.0
-```
-
-The workflow refuses a tag that differs from `versionName` or a build without
-the signing secrets. It publishes `signet-0.2.0.apk` and its SHA-256 checksum
-as a GitHub release whose notes include the certificate fingerprint. A tag
-with a suffix, such as `v0.2.0-rc1`, becomes a prerelease. Android does not
-install an update whose `versionCode` is lower than the installed one.
+Pushes to `main` and pull requests run the lint and JVM tests above. Pushing a
+version tag builds, signs and publishes the APK.
+[docs/releases.md](docs/releases.md) describes the workflows, the signing keys
+and how to make a release.

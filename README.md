@@ -71,13 +71,16 @@ AD:CD:17:F7:74:62:35:D5:78:E4:2B:90:95:50:92:6B:8F:9A:C9:BE:7B:3A:AD:E1:98:3B:BC
 ```
 
 To check an APK before installing it, run
-`apksigner verify --print-certs signet-release.apk`. The
+`apksigner verify --print-certs signet-VERSION.apk`. The
 `certificate SHA-256 digest` it prints is the same value in lowercase,
 without colons. After installing, you can share the two lines above to
 [AppVerifier](https://github.com/soupslurpr/AppVerifier), which compares them
 with the installed app. Android only installs an update signed with the same
 certificate as the installed app, so a mismatch also shows up as a failed
 update.
+
+A release's `SHA256SUMS` file also has post-quantum signatures;
+[docs/releases.md](docs/releases.md#verifying-a-download) shows how to check them.
 
 ## WebDAV and storage
 
