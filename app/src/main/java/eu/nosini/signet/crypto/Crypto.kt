@@ -12,10 +12,13 @@ import org.pgpainless.decryption_verification.*
 import org.pgpainless.encryption_signing.*
 import org.pgpainless.key.generation.type.rsa.RsaLength
 import org.pgpainless.key.protection.SecretKeyRingProtector
+import org.pgpainless.policy.Policy
 
 /** PGPainless's lightweight BC implementation never uses Android's bundled BC provider. */
 object Crypto {
-    val pgp = PGPainless()
+    // Decrypted data is streamed to the calling app and never collected in memory, so the
+    // library's 32 MB limit on decompressed data would only make larger files fail.
+    val pgp = PGPainless(Policy().copy().withMaxDecompressedDataSize(null).build())
 
     fun publicKey(bytes: ByteArray): PGPPublicKeyRing =
         PGPainless.readKeyRing().publicKeyRing(bytes)!!

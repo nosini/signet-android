@@ -41,10 +41,10 @@ Robolectric and MockWebServer. The test resources include copies of the Linux
 agent's missing-timestamp merge fixtures, so both codecs exercise the same inputs.
 Device tests are needed for actual Keystore, biometric prompts, pipe timing, screen-off broadcasts and client-app flows.
 
-Current dependencies are AGP 8.13.2, Gradle 8.14.2, Kotlin 2.3.21,
+Current dependencies are AGP 8.13.2, Gradle 8.14.5, Kotlin 2.3.21,
 Compose BOM 2026.01.01, Activity 1.12.4, Navigation 2.9.7, Lifecycle 2.10.0,
 Core 1.17.0, Biometric 1.1.0, coroutines 1.10.2, kotpass 0.13.0,
-PGPainless 2.0.4 (Bouncy Castle 1.84), OkHttp 5.3.2, JUnit 4.13.2 and
+PGPainless 2.0.5 (Bouncy Castle 1.87), OkHttp 5.3.2, JUnit 4.13.2 and
 Robolectric 4.16.1. AndroidX versions were selected to support compileSdk 36.
 The complete declarations are in `gradle/libs.versions.toml`.
 

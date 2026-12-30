@@ -3,9 +3,14 @@ package eu.nosini.signet
 
 import eu.nosini.signet.crypto.Crypto
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import org.bouncycastle.openpgp.*
 import org.junit.Assert.*
 import org.junit.Test
+import org.pgpainless.algorithm.CompressionAlgorithm
+import org.pgpainless.encryption_signing.EncryptionOptions
+import org.pgpainless.encryption_signing.ProducerOptions
 import org.pgpainless.key.generation.type.rsa.RsaLength
 import org.pgpainless.util.Passphrase
 
@@ -53,6 +58,46 @@ class CryptoTest {
                 assertEquals(String(message).trim(), plain.toString().replace("\r", "").trim())
             }
         }
+    }
+
+    @Test
+    fun compressedMessagesOver32MegabytesDecrypt() {
+        val size = 40L * 1024 * 1024
+        val encrypted = ByteArrayOutputStream()
+        val zeros =
+            object : InputStream() {
+                var left = size
+
+                override fun read(): Int = if (left-- > 0) 0 else -1
+
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (left <= 0) return -1
+                    val n = minOf(left, len.toLong()).toInt()
+                    b.fill(0, off, off + n)
+                    left -= n
+                    return n
+                }
+            }
+        val options =
+            ProducerOptions.encrypt(EncryptionOptions.get().addRecipient(Crypto.publicPart(modern)))
+                .overrideCompressionAlgorithm(CompressionAlgorithm.ZIP)
+        Crypto.pgp.generateMessage().onOutputStream(encrypted).withOptions(options).use {
+            zeros.copyTo(it)
+        }
+        assertTrue("message is compressed", encrypted.size() < size / 10)
+        var count = 0L
+        val counter =
+            object : OutputStream() {
+                override fun write(b: Int) {
+                    count++
+                }
+
+                override fun write(b: ByteArray, off: Int, len: Int) {
+                    count += len
+                }
+            }
+        Crypto.consume(encrypted.toByteArray().inputStream(), counter, emptyList(), listOf(modern))
+        assertEquals(size, count)
     }
 
     @Test
