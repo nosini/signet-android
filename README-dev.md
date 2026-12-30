@@ -54,7 +54,9 @@ independent implementation. No Keyguard source is included.
 
 ## Continuous integration and releases
 
-Pushes to `main` and pull requests run the lint and JVM tests above. Pushing a
+Pushes to `main` and pull requests run the lint and JVM tests above and CodeQL
+code scanning, which also runs weekly. `codeql.yml` compiles the app itself, so
+CodeQL's default setup has to stay off in the repository settings. Pushing a
 version tag builds, signs and publishes the APK.
 [docs/releases.md](docs/releases.md) describes the workflows, the signing keys
 and how to make a release.
