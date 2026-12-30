@@ -21,9 +21,39 @@ object Crypto {
     val pgp = PGPainless(Policy().copy().withMaxDecompressedDataSize(null).build())
 
     fun publicKey(bytes: ByteArray): PGPPublicKeyRing =
-        PGPainless.readKeyRing().publicKeyRing(bytes)!!
+        withoutMisplacedSignatures(PGPainless.readKeyRing().publicKeyRing(bytes)!!)
 
-    fun publicKey(armor: String): PGPPublicKeyRing = PGPainless.readKeyRing().publicKeyRing(armor)!!
+    fun publicKey(armor: String): PGPPublicKeyRing =
+        withoutMisplacedSignatures(PGPainless.readKeyRing().publicKeyRing(armor)!!)
+
+    /**
+     * Keep only signatures over the identity itself on user IDs and attributes. Bouncy Castle
+     * accepts any valid self-signature there, so a user ID inserted before the key's own direct-key
+     * signature would count as certified by the key's owner.
+     */
+    private fun withoutMisplacedSignatures(ring: PGPPublicKeyRing): PGPPublicKeyRing {
+        fun misplaced(signature: PGPSignature) =
+            !signature.isCertification &&
+                signature.signatureType != PGPSignature.CERTIFICATION_REVOCATION
+        var primary = ring.publicKey
+        for (id in ring.publicKey.rawUserIDs) {
+            val signatures = ring.publicKey.getSignaturesForID(id) ?: continue
+            for (signature in signatures) {
+                if (misplaced(signature))
+                    primary = PGPPublicKey.removeCertification(primary, id, signature) ?: primary
+            }
+        }
+        for (attribute in ring.publicKey.userAttributes) {
+            val signatures = ring.publicKey.getSignaturesForUserAttribute(attribute) ?: continue
+            for (signature in signatures) {
+                if (misplaced(signature))
+                    primary =
+                        PGPPublicKey.removeCertification(primary, attribute, signature) ?: primary
+            }
+        }
+        return if (primary === ring.publicKey) ring
+        else PGPPublicKeyRing.insertPublicKey(ring, primary)
+    }
 
     fun secretKey(armor: String): PGPSecretKeyRing = PGPainless.readKeyRing().secretKeyRing(armor)!!
 

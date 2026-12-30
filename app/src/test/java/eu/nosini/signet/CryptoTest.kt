@@ -5,9 +5,11 @@ import eu.nosini.signet.crypto.Crypto
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import org.bouncycastle.bcpg.UserIDPacket
 import org.bouncycastle.openpgp.*
 import org.junit.Assert.*
 import org.junit.Test
+import org.pgpainless.PGPainless
 import org.pgpainless.algorithm.CompressionAlgorithm
 import org.pgpainless.encryption_signing.EncryptionOptions
 import org.pgpainless.encryption_signing.ProducerOptions
@@ -98,6 +100,34 @@ class CryptoTest {
             }
         Crypto.consume(encrypted.toByteArray().inputStream(), counter, emptyList(), listOf(modern))
         assertEquals(size, count)
+    }
+
+    @Test
+    fun directKeySignatureDoesNotCertifyAnInsertedUserId() {
+        val public = Crypto.publicPart(modern)
+        assertTrue(
+            "generated keys carry a direct-key signature",
+            public.publicKey.keySignatures.asSequence().any {
+                it.signatureType == PGPSignature.DIRECT_KEY
+            },
+        )
+        val primary = public.publicKey.publicKeyPacket.encoded
+        val extra = UserIDPacket("Victim <victim@example.org>").encoded
+        val rest = public.encoded.let { it.copyOfRange(primary.size, it.size) }
+        for (forged in
+            listOf(
+                Crypto.publicKey(primary + extra + rest),
+                Crypto.publicKey(
+                    PGPainless.asciiArmor(
+                        PGPainless.readKeyRing().publicKeyRing(primary + extra + rest)!!
+                    )
+                ),
+            )) {
+            val info = Crypto.pgp.inspect(Crypto.pgp.toCertificate(forged))
+            assertEquals(listOf("Ed Test <ed@example.org>"), info.validUserIds)
+            assertEquals("Ed Test <ed@example.org>", info.primaryUserId)
+        }
+        assertArrayEquals(public.encoded, Crypto.publicKey(public.encoded).encoded)
     }
 
     @Test
